@@ -206,6 +206,7 @@ Open [http://localhost:6002](http://localhost:6002).
 | `SYSTEM_PROMPT_EXTRA` | `lib/system-prompts.ts` | 附加在系統提示詞後面（公司版：圖上的文字預設用繁體中文） |
 | `ai-models.json` 的 `labels` | `lib/server-model-config.ts`、`components/model-selector.tsx` | 模型選單顯示名稱（公司版：gemma4 26B） |
 | `NEXT_PUBLIC_SITE_NAME`、`NEXT_PUBLIC_SITE_ICON`（build arg） | `lib/brand.ts`、`app/[lang]/layout.tsx`、`app/manifest.ts`、頁首元件 | 站名與圖示 |
+| `NEXT_PUBLIC_LOBBY_URL`（build arg） | `lib/brand.ts`、`components/workspace/company-bar.tsx`、`components/workspace/workspace.tsx`、`Dockerfile`、i18n `nav.backToLobby` | 編輯器頂端加一條頂欄：左邊「回大廳」連到這個網址；開始畫圖後右邊出現有文字的「新增圖紙」，用的是原本的新對話功能（先把目前的圖存進「最近的圖」再回起始畫面，存不了會先詢問）。公司版：`http://10.1.1.7:8150` |
 
 每人 quota 以 `CLIENT_IP_HEADER` 指定的 header 識別；公司版設成 SSO 閘道帶的 `x-forwarded-user`。測試：`tests/unit/company-switches.test.ts`。
 

@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server"
 import { describe, expect, it, vi } from "vitest"
+import { lobbyUrl } from "@/lib/brand"
 import { MemoryQuotaStore } from "@/lib/memory-quota-store"
 import { proxy } from "@/proxy"
 
@@ -157,5 +158,19 @@ describe("branding", () => {
         )
         expect(brand.siteIconUrl()).toBe("http://10.1.1.7:8150/logo.svg")
         expect(brand.hasCustomIcon()).toBe(true)
+    })
+})
+
+describe("NEXT_PUBLIC_LOBBY_URL", () => {
+    it("gives the lobby address when it is an http(s) URL", () => {
+        vi.stubEnv("NEXT_PUBLIC_LOBBY_URL", " http://10.1.1.7:8150 ")
+        expect(lobbyUrl()).toBe("http://10.1.1.7:8150")
+    })
+
+    it("is null when unset or not http(s)", () => {
+        vi.stubEnv("NEXT_PUBLIC_LOBBY_URL", "")
+        expect(lobbyUrl()).toBeNull()
+        vi.stubEnv("NEXT_PUBLIC_LOBBY_URL", "javascript:alert(1)")
+        expect(lobbyUrl()).toBeNull()
     })
 })

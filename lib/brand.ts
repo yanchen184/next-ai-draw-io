@@ -24,3 +24,9 @@ export function hasCustomIcon(): boolean {
 export function brandTitle(title: string): string {
     return title.replaceAll(DEFAULT_SITE_NAME, SITE_NAME)
 }
+
+/** The company lobby's address (NEXT_PUBLIC_LOBBY_URL, http or https only), else null */
+export function lobbyUrl(): string | null {
+    const url = process.env.NEXT_PUBLIC_LOBBY_URL?.trim() || ""
+    return /^https?:\/\//.test(url) ? url : null
+}
