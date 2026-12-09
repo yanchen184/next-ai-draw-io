@@ -24,6 +24,8 @@ const ServerProviderSchema = z.object({
     baseUrlEnv: z.string().min(1).optional(),
     // Optional: mark the first model in this provider as the default
     default: z.boolean().optional(),
+    // Optional: the name the model picker shows for a model, by model id
+    labels: z.record(z.string(), z.string().min(1)).optional(),
 })
 
 export const ServerModelsConfigSchema = z.object({
@@ -37,6 +39,8 @@ export interface FlattenedServerModel {
     modelId: string
     provider: ProviderName
     providerLabel: string
+    // The name the model picker shows in place of the model id
+    label?: string
     isDefault: boolean
     // Custom env var name(s) for API key (optional)
     // Can be a single string or array of strings for load balancing
@@ -263,6 +267,7 @@ export async function loadFlattenedServerModels(): Promise<
                 modelId,
                 provider: p.provider,
                 providerLabel,
+                label: p.labels?.[modelId],
                 isDefault,
                 apiKeyEnv: p.apiKeyEnv,
                 baseUrlEnv: p.baseUrlEnv,

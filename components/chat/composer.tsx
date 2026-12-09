@@ -36,6 +36,7 @@ import {
 import { UrlInputDialog } from "@/components/url-input-dialog"
 import { IconButton } from "@/components/workspace/icon-button"
 import { useDictionary } from "@/hooks/use-dictionary"
+import { useServerModelsOnly } from "@/hooks/use-server-models-only"
 import { formatMessage } from "@/lib/i18n/utils"
 import { isTextFile } from "@/lib/pdf-utils"
 import { modKey } from "@/lib/platform"
@@ -181,6 +182,7 @@ export function Composer({
     } = engine
     const sendShortcut = useSettingsStore((s) => s.sendShortcut)
     const openSettings = useUiStore((s) => s.openSettings)
+    const serverModelsOnly = useServerModelsOnly()
     const focusToken = useUiStore((s) => s.focusComposerToken)
     const focusComposer = useUiStore((s) => s.focusComposer)
 
@@ -692,8 +694,16 @@ export function Composer({
                             noteAction("select model")
                             modelConfig.setSelectedModelId(modelId)
                         }}
-                        onConfigure={() => openSettings("models")}
-                        onAddProvider={() => openSettings("models", "picker")}
+                        onConfigure={
+                            serverModelsOnly
+                                ? undefined
+                                : () => openSettings("models")
+                        }
+                        onAddProvider={
+                            serverModelsOnly
+                                ? undefined
+                                : () => openSettings("models", "picker")
+                        }
                         disabled={isDisabled}
                     />
                     {!isBusy && input.trim() && (

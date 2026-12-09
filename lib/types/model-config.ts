@@ -47,6 +47,7 @@ export interface FlattenedModel {
     modelId: string // Actual model ID
     provider: ProviderName
     providerLabel: string // Provider display name
+    label?: string // Name shown in place of modelId (server models)
     apiKey: string
     baseUrl?: string
     // AWS Bedrock specific fields

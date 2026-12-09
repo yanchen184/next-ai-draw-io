@@ -221,6 +221,7 @@ export function useModelConfig(): UseModelConfigReturn {
             modelId: m.modelId,
             provider: m.provider,
             providerLabel: m.providerLabel,
+            label: m.label,
             apiKey: "",
             baseUrl: undefined,
             awsAccessKeyId: undefined,

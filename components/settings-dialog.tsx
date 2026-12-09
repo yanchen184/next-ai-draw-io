@@ -35,7 +35,9 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { BrandMark } from "@/components/workspace/brand-mark"
 import { useDictionary } from "@/hooks/use-dictionary"
+import { useServerModelsOnly } from "@/hooks/use-server-models-only"
 import { getApiEndpoint } from "@/lib/base-path"
+import { SITE_NAME } from "@/lib/brand"
 import { i18n, type Locale } from "@/lib/i18n/config"
 import { formatMessage } from "@/lib/i18n/utils"
 import { STORAGE_KEYS } from "@/lib/storage"
@@ -589,9 +591,7 @@ function AboutTab() {
             <div className="flex items-center gap-3">
                 <BrandMark className="size-10 rounded-xl" />
                 <div>
-                    <div className="text-[15px] font-semibold">
-                        Next AI Draw.io
-                    </div>
+                    <div className="text-[15px] font-semibold">{SITE_NAME}</div>
                     <div className="text-xs text-muted-foreground">
                         {dict.settings.appVersion} {process.env.APP_VERSION}
                     </div>
@@ -655,12 +655,20 @@ export function SettingsDialog() {
     const tab = useUiStore((s) => s.settingsTab)
     const setTab = useUiStore((s) => s.setSettingsTab)
 
-    const tabs: { id: SettingsTab; label: string; icon: React.ReactNode }[] = [
+    const serverModelsOnly = useServerModelsOnly()
+    const allTabs: {
+        id: SettingsTab
+        label: string
+        icon: React.ReactNode
+    }[] = [
         { id: "models", label: t.tabModels, icon: <Sparkles /> },
         { id: "general", label: t.tabGeneral, icon: <Settings2 /> },
         { id: "drawing", label: t.tabDrawing, icon: <PenTool /> },
         { id: "about", label: t.tabAbout, icon: <Info /> },
     ]
+    const tabs = allTabs.filter(
+        (item) => !(serverModelsOnly && item.id === "models"),
+    )
     const current = tabs.find((item) => item.id === tab) ?? tabs[0]
 
     return (

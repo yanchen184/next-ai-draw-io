@@ -194,6 +194,21 @@ Open [http://localhost:6002](http://localhost:6002).
 
 **Several models and the admin panel**: list several model IDs in `AI_MODEL` separated by commas, or configure models from several providers with the `AI_MODELS_CONFIG` environment variable or an `ai-models.json` file, and every user can use them without a key of their own. Set `ADMIN_PASSWORD` and open `/admin` to manage models, access codes, feature switches, observability and quotas from a web page; see the [admin panel guide](./docs/en/admin-panel.md).
 
+## 公司版改動
+
+這個 fork 是公司內網版（AI 工具大廳的「AI 畫圖」）。能用設定的都用設定；下面是必須改程式才做得到、以環境變數開關的部分，沒設這些變數時行為與上游相同。
+
+| 開關 | 改了哪裡 | 做什麼 |
+| --- | --- | --- |
+| `SERVER_MODELS_ONLY=true` | `lib/server-models-only.ts`、`proxy.ts`、`components/settings-dialog.tsx`、`components/chat/composer.tsx` | 只用伺服器設定的模型：隱藏「模型」設定頁與新增供應商；API 移除使用者帶的模型 header，`/api/validate-model`、`/api/provider-models` 回 403 |
+| `QUOTA_STORE=memory` | `lib/memory-quota-store.ts`、`lib/dynamo-quota-manager.ts` | 沒有 DynamoDB 時用記憶體計每人每日次數、token 與每分鐘 token（單一容器，重啟歸零） |
+| `DEFAULT_LOCALE=zh-Hant` | `proxy.ts` | 沒存過語言的人預設繁中，仍可在設定切換 |
+| `SYSTEM_PROMPT_EXTRA` | `lib/system-prompts.ts` | 附加在系統提示詞後面（公司版：圖上的文字預設用繁體中文） |
+| `ai-models.json` 的 `labels` | `lib/server-model-config.ts`、`components/model-selector.tsx` | 模型選單顯示名稱（公司版：gemma4 26B） |
+| `NEXT_PUBLIC_SITE_NAME`、`NEXT_PUBLIC_SITE_ICON`（build arg） | `lib/brand.ts`、`app/[lang]/layout.tsx`、`app/manifest.ts`、頁首元件 | 站名與圖示 |
+
+每人 quota 以 `CLIENT_IP_HEADER` 指定的 header 識別；公司版設成 SSO 閘道帶的 `x-forwarded-user`。測試：`tests/unit/company-switches.test.ts`。
+
 ## Support
 
 -   Questions and ideas: open a [GitHub issue](https://github.com/DayuanJiang/next-ai-draw-io/issues) or email me[at]jiang.jp

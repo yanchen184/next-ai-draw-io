@@ -251,7 +251,11 @@ export function ModelSelector({
                             // Unique value so same-named models highlight
                             // separately; keywords keep search by name
                             value={model.id}
-                            keywords={[model.modelId, providerLabel]}
+                            keywords={[
+                                model.modelId,
+                                providerLabel,
+                                ...(model.label ? [model.label] : []),
+                            ]}
                             onSelect={() => handleSelect(model.id)}
                             className="cursor-pointer"
                         >
@@ -268,7 +272,7 @@ export function ModelSelector({
                                 className="mr-2"
                             />
                             <span className="flex-1 truncate text-left">
-                                {model.modelId}
+                                {model.label ?? model.modelId}
                             </span>
                             {trailing(model)}
                         </CommandItem>
@@ -282,9 +286,9 @@ export function ModelSelector({
     const tooltipContent = selectedModel
         ? selectedFailed
             ? formatMessage(dict.modelConfig.selectedModelFailed, {
-                  model: selectedModel.modelId,
+                  model: selectedModel.label ?? selectedModel.modelId,
               })
-            : `${selectedModel.modelId} ${dict.modelConfig.clickToChange}`
+            : `${selectedModel.label ?? selectedModel.modelId} ${dict.modelConfig.clickToChange}`
         : `${dict.modelConfig.usingServerDefault} ${dict.modelConfig.clickToChange}`
     // The server names its provider a demo (the public demo site)
     const demoServer = serverModels.some((m) =>
@@ -355,7 +359,8 @@ export function ModelSelector({
                                     )}
                                 >
                                     {selectedModel
-                                        ? shortModelName(selectedModel.modelId)
+                                        ? (selectedModel.label ??
+                                          shortModelName(selectedModel.modelId))
                                         : dict.modelConfig.serverDefault}
                                 </span>
                                 <ChevronDown className="h-3 w-3 flex-shrink-0 text-muted-foreground" />
