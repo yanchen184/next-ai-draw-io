@@ -46,6 +46,9 @@ ARG NEXT_PUBLIC_SITE_NAME=""
 ENV NEXT_PUBLIC_SITE_NAME=${NEXT_PUBLIC_SITE_NAME}
 ARG NEXT_PUBLIC_SITE_ICON=""
 ENV NEXT_PUBLIC_SITE_ICON=${NEXT_PUBLIC_SITE_ICON}
+# Company lobby link in the top bar (shown only when set)
+ARG NEXT_PUBLIC_LOBBY_URL=""
+ENV NEXT_PUBLIC_LOBBY_URL=${NEXT_PUBLIC_LOBBY_URL}
 
 # Build Next.js application (standalone mode)
 RUN npm run build
