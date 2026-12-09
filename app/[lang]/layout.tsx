@@ -7,6 +7,7 @@ import { ProblemReports } from "@/components/problem-report"
 import { SiteAnalytics } from "@/components/site-analytics"
 import { AppToaster } from "@/components/workspace/app-toaster"
 import { DictionaryProvider } from "@/hooks/use-dictionary"
+import { brandTitle, hasCustomIcon, SITE_NAME, siteIconUrl } from "@/lib/brand"
 import type { Locale } from "@/lib/i18n/config"
 import { i18n } from "@/lib/i18n/config"
 import { getDictionary, hasLocale } from "@/lib/i18n/dictionaries"
@@ -81,31 +82,33 @@ export async function generateMetadata({
             "使用 AI 建立 AWS 架構圖、流程圖和技術圖表。免費線上工具整合 draw.io 與 AI 輔助，輕鬆建立專業圖表。",
     }
 
+    const title = brandTitle(titles[lang])
+
     return {
-        title: titles[lang],
+        title,
         description: descriptions[lang],
         keywords: KEYWORDS[lang],
-        authors: [{ name: "Next AI Draw.io" }],
-        creator: "Next AI Draw.io",
-        publisher: "Next AI Draw.io",
+        authors: [{ name: SITE_NAME }],
+        creator: SITE_NAME,
+        publisher: SITE_NAME,
         metadataBase: new URL(SITE_URL),
         openGraph: {
-            title: titles[lang],
+            title,
             description: descriptions[lang],
             type: "website",
             url: `/${lang}`,
-            siteName: "Next AI Draw.io",
+            siteName: SITE_NAME,
             locale: OG_LOCALE[lang],
             images: [
                 {
                     ...OG_IMAGE,
-                    alt: titles[lang],
+                    alt: title,
                 },
             ],
         },
         twitter: {
             card: "summary_large_image",
-            title: titles[lang],
+            title,
             description: descriptions[lang],
             images: ["/architecture.png"],
         },
@@ -121,7 +124,7 @@ export async function generateMetadata({
             },
         },
         icons: {
-            icon: "/favicon.ico",
+            icon: hasCustomIcon() ? siteIconUrl() : "/favicon.ico",
         },
         // The home page's; other pages set their own
         alternates: localeAlternates(lang, ""),
@@ -143,7 +146,7 @@ export default async function RootLayout({
     const jsonLd = {
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
-        name: "Next AI Draw.io",
+        name: SITE_NAME,
         applicationCategory: "DesignApplication",
         operatingSystem: "Web, Windows, macOS, Linux",
         description: APP_DESCRIPTION[validLang],

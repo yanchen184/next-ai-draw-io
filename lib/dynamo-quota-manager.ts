@@ -3,6 +3,7 @@ import {
     DynamoDBClient,
     UpdateItemCommand,
 } from "@aws-sdk/client-dynamodb"
+import { MemoryQuotaStore } from "@/lib/memory-quota-store"
 
 // Quota tracking is OPT-IN: only enabled if DYNAMODB_QUOTA_TABLE is explicitly set
 // OSS users who don't need quota tracking can simply not set this env var
@@ -37,12 +38,23 @@ function getTodayInTimezone(): string {
 // Only create client if quota is enabled
 const client = TABLE ? new DynamoDBClient({ region: DYNAMODB_REGION }) : null
 
+// Without a table, QUOTA_STORE=memory counts in this process's memory
+const memory =
+    !TABLE && process.env.QUOTA_STORE === "memory"
+        ? new MemoryQuotaStore()
+        : null
+
+function minuteNow(): string {
+    return Math.floor(Date.now() / 60000).toString()
+}
+
 /**
  * Check if server-side quota tracking is enabled.
- * Quota is opt-in: only enabled when DYNAMODB_QUOTA_TABLE env var is set.
+ * Quota is opt-in: enabled when DYNAMODB_QUOTA_TABLE is set, or
+ * QUOTA_STORE=memory.
  */
 export function isQuotaEnabled(): boolean {
-    return !!TABLE
+    return !!TABLE || !!memory
 }
 
 interface QuotaLimits {
@@ -75,7 +87,16 @@ export async function checkAndIncrementRequest(
 ): Promise<QuotaCheckResult> {
     // Skip if quota tracking not enabled
     if (!client) {
-        return { allowed: true }
+        return (
+            memory?.checkAndIncrement(
+                ip,
+                limits,
+                getTodayInTimezone(),
+                minuteNow(),
+                increment,
+                followUps,
+            ) ?? { allowed: true }
+        )
     }
 
     const pk = ip // User identifier (base64 IP)
@@ -195,7 +216,14 @@ export async function checkFollowUpRequest(
     limits: QuotaLimits,
 ): Promise<QuotaCheckResult> {
     if (!client) {
-        return { allowed: true }
+        return (
+            memory?.checkFollowUp(
+                ip,
+                limits,
+                getTodayInTimezone(),
+                minuteNow(),
+            ) ?? { allowed: true }
+        )
     }
 
     try {
@@ -237,7 +265,10 @@ export async function recordTokenUsage(
     tokens: number,
 ): Promise<void> {
     // Skip if quota tracking not enabled
-    if (!client) return
+    if (!client) {
+        memory?.recordTokens(ip, tokens, getTodayInTimezone(), minuteNow())
+        return
+    }
     if (!Number.isFinite(tokens) || tokens <= 0) return
 
     const pk = ip // User identifier (base64 IP)

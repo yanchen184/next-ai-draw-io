@@ -473,6 +473,7 @@ This is a short way to write the same `ai-models.json`. For several providers, o
 | `default` | No | `true` selects this provider's first model as the default |
 | `apiKeyEnv` | No | The name of a custom API key variable. Without it, the provider's standard variable is used, such as `OPENAI_API_KEY`. It can also be an array of variable names: each request picks one that has a value at random, which spreads the load over several keys |
 | `baseUrlEnv` | No | The name of a custom base URL variable |
+| `labels` | No | Display names in the model picker, by model ID, e.g. `{"org/model-awq": "My Model"}`. Models without one show their ID |
 
 ### Keys and names
 

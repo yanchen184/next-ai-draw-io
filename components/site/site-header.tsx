@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { GitHubIcon } from "@/components/icons/github"
 import { BrandMark } from "@/components/workspace/brand-mark"
+import { SITE_NAME } from "@/lib/brand"
 import type { Locale } from "@/lib/i18n/config"
 import { githubStars } from "./github-stars"
 import { LanguageMenu } from "./language-menu"
@@ -40,7 +41,7 @@ export async function SiteHeader({
             >
                 <BrandMark className="size-7" />
                 <span className="text-[15px] font-semibold tracking-[-0.01em]">
-                    Next AI Draw.io
+                    {SITE_NAME}
                 </span>
             </Link>
             {/* Below 1024 px the text links move into the menu. A page has

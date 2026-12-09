@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { BrandMark } from "@/components/workspace/brand-mark"
+import { SITE_NAME } from "@/lib/brand"
 import { i18n, type Locale } from "@/lib/i18n/config"
 import {
     GITHUB_URL,
@@ -49,7 +50,7 @@ export function SiteFooter({ lang, path }: { lang: Locale; path: string }) {
                     >
                         <BrandMark className="size-6" />
                         <span className="text-[14.5px] font-semibold">
-                            Next AI Draw.io
+                            {SITE_NAME}
                         </span>
                     </Link>
                     <p className="mt-3 max-w-[30ch] text-[13.5px] leading-relaxed text-muted-foreground">

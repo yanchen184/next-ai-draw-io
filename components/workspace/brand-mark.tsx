@@ -1,6 +1,6 @@
 "use client"
 
-import { getAssetUrl } from "@/lib/base-path"
+import { siteIconUrl } from "@/lib/brand"
 import { cn } from "@/lib/utils"
 
 /** The app icon in a rounded tile; the icon has its own white tile, so dark mode uses it too */
@@ -14,7 +14,7 @@ export function BrandMark({ className }: { className?: string }) {
         >
             {/* biome-ignore lint/performance/noImgElement: tiny static icon */}
             <img
-                src={getAssetUrl("/favicon-192x192.png")}
+                src={siteIconUrl()}
                 alt=""
                 className="size-full object-contain"
             />

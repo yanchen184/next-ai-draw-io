@@ -8,6 +8,8 @@ export interface SiteConfig {
     usageLog?: boolean
     /** What a message's pictures may come to for the server's own model */
     imageBudget?: number
+    /** Users can run only the server's own models (SERVER_MODELS_ONLY) */
+    serverModelsOnly?: boolean
 }
 
 let config: Promise<SiteConfig> | undefined

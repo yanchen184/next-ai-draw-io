@@ -3,11 +3,23 @@ import Negotiator from "negotiator"
 import type { NextRequest } from "next/server"
 import { NextResponse } from "next/server"
 import { i18n } from "./lib/i18n/config"
+import {
+    serverModelsOnly,
+    USER_MODEL_HEADERS,
+    USER_MODEL_ROUTES,
+} from "./lib/server-models-only"
 
 // Taiwan, Hong Kong and Macau write Traditional Chinese
 const TRADITIONAL_CHINESE = /^zh-(hant|tw|hk|mo)\b/i
 
 function getLocale(request: NextRequest): string {
+    // DEFAULT_LOCALE: every visitor starts in this language, whatever the
+    // browser asks for; a language picked in the settings is still restored
+    const fixed = process.env.DEFAULT_LOCALE
+    if (fixed && (i18n.locales as readonly string[]).includes(fixed)) {
+        return fixed
+    }
+
     // Negotiator expects plain object so we need to transform headers
     const negotiatorHeaders: Record<string, string> = {}
     request.headers.forEach((value, key) => {
@@ -50,6 +62,22 @@ function isLanguageTag(language: string): boolean {
     }
 }
 
+// SERVER_MODELS_ONLY: the routes for a user's own models are closed, and
+// the headers that name a user's own provider, key or URL are dropped, so
+// every request runs on a model the server set up
+function onlyServerModels(request: NextRequest) {
+    const route = request.nextUrl.pathname
+    if (USER_MODEL_ROUTES.some((path) => route.startsWith(path))) {
+        return NextResponse.json(
+            { error: "This server offers only its own models." },
+            { status: 403 },
+        )
+    }
+    const headers = new Headers(request.headers)
+    for (const name of USER_MODEL_HEADERS) headers.delete(name)
+    return NextResponse.next({ request: { headers } })
+}
+
 export function proxy(request: NextRequest) {
     const pathname = request.nextUrl.pathname
 
@@ -61,6 +89,7 @@ export function proxy(request: NextRequest) {
         if (secret && request.headers.get("x-origin-secret") !== secret) {
             return NextResponse.json({ error: "Forbidden" }, { status: 403 })
         }
+        if (serverModelsOnly()) return onlyServerModels(request)
         return
     }
 

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import { Suspense } from "react"
 import { Workspace } from "@/components/workspace/workspace"
 import { DiagramProvider } from "@/contexts/diagram-context"
+import { SITE_NAME } from "@/lib/brand"
 import { getDictionary, hasLocale } from "@/lib/i18n/dictionaries"
 
 // The editor fills the window and the canvas has its own zoom, so the page
@@ -31,7 +32,7 @@ export default async function Home({
                 HTML is otherwise empty for crawlers that do not run
                 JavaScript. Visually hidden; it repeats the start screen. */}
             <div className="sr-only">
-                <h1>Next AI Draw.io</h1>
+                <h1>{SITE_NAME}</h1>
                 <p>{dict.lobby.lede}</p>
                 {/* For crawlers; Tab skips a link nobody can see */}
                 <Link href={`/${lang}/about`} tabIndex={-1}>

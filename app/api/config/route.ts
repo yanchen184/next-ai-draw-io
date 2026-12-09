@@ -5,6 +5,7 @@ import {
     MAX_OUTPUT_TOKENS_LIMIT,
     resolveMaxOutputTokens,
 } from "@/lib/output-token-limit"
+import { serverModelsOnly } from "@/lib/server-models-only"
 
 export async function GET() {
     // Read through `env`, so the id is the one the server runs with: a
@@ -27,5 +28,7 @@ export async function GET() {
         imageBudget: imageBudgetOf(env.AI_MODEL?.trim()),
         // Whether the editor's actions are kept (in Langfuse)
         usageLog: !!getLangfuseClient(),
+        // Users can run only the server's own models
+        serverModelsOnly: serverModelsOnly(),
     })
 }

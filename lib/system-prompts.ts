@@ -277,5 +277,9 @@ export function getSystemPrompt(
         prompt = DEFAULT_SYSTEM_PROMPT + STYLE_INSTRUCTIONS
     }
 
+    // SYSTEM_PROMPT_EXTRA: the server's own instructions, after the rest
+    const extra = process.env.SYSTEM_PROMPT_EXTRA?.trim()
+    if (extra) prompt += `\n\n${extra}`
+
     return prompt.replace("{{MODEL_NAME}}", modelId)
 }
