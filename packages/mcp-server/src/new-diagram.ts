@@ -2,6 +2,7 @@
  * A whole new diagram written by the model, for the create_new_diagram tool
  * and the web app's display_diagram tool.
  */
+import { repairCellAttributes } from "./cell-repair.ts"
 import {
     defaultLayerOf,
     expandCompactCells,
@@ -96,7 +97,9 @@ export function isMxCellXmlComplete(xml: string): boolean {
     // fence, a CDATA section or a sentence around complete cells is no cut
     // either.
     const trimmed = closeSlashlessCells(
-        repairNumberQuotes(readStyleClasses(stripWrapping(xml)).xml),
+        repairCellAttributes(
+            repairNumberQuotes(readStyleClasses(stripWrapping(xml)).xml),
+        ),
     ).trim()
     if (!trimmed) return false
 

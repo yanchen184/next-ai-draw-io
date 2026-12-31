@@ -50,14 +50,14 @@ describe("getXmlSyntaxError", () => {
 })
 
 describe("validateAndFixXml", () => {
-    it("rejects a duplicate style attribute", () => {
+    it("merges a duplicate style attribute", () => {
         const r = validateAndFixXml(
             model(
                 `<mxCell id="2" style="a=1;" style="b=1;" vertex="1" parent="1"/>`,
             ),
         )
-        expect(r.valid).toBe(false)
-        expect(r.error).toContain("duplicate attribute: style")
+        expect(r.valid).toBe(true)
+        expect(r.fixed).toContain('style="a=1;b=1;"')
     })
 
     it("rejects an unquoted attribute value", () => {

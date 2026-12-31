@@ -268,7 +268,7 @@ describe("editDiagram", () => {
                 {
                     operation: "update",
                     cell_id: "a",
-                    new_xml: `<mxCell id="a" style="x" style="y" vertex="1" parent="1"/>`,
+                    new_xml: `<mxCell id=a vertex="1" parent="1"/>`,
                 },
             ],
             {},

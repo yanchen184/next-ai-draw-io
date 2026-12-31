@@ -3,6 +3,11 @@
  * and the web app (contexts/diagram-context.tsx)
  */
 
+import {
+    parentLoopError,
+    repairCellAttributes,
+    repairParentLoops,
+} from "./cell-repair.ts"
 import { readAttributes } from "./xml-attributes.ts"
 import { getXmlSyntaxError } from "./xml-syntax.ts"
 
@@ -441,6 +446,12 @@ export function validateMxCellStructure(
         return "Invalid XML: Found mxCell element(s) with empty id attribute"
     }
 
+    // 3b. Check for cells that are their own parent
+    const loopError = parentLoopError(xml)
+    if (loopError) {
+        return loopError
+    }
+
     // 4. Check for nested mxCell tags
     const nestedCellError = checkNestedMxCells(xml)
     if (nestedCellError) {
@@ -589,6 +600,13 @@ export function autoFixXml(xml: string): { fixed: string; fixes: string[] } {
     if (quoted !== fixed) {
         fixed = quoted
         fixes.push("Added the missing closing quote of number attributes")
+    }
+
+    // 2c. A style written twice, or outside its attribute
+    const styled = repairCellAttributes(fixed)
+    if (styled !== fixed) {
+        fixed = styled
+        fixes.push("Merged repeated cell attributes")
     }
 
     // 3. Fix duplicate attributes
@@ -1067,6 +1085,13 @@ export function autoFixXml(xml: string): { fixed: string; fixes: string[] } {
     })
     if (emptyIdCount > 0) {
         fixes.push(`Generated ${emptyIdCount} missing ID(s)`)
+    }
+
+    // 24. Fix cells that are their own parent (after the ids are unique)
+    const unlooped = repairParentLoops(fixed)
+    if (unlooped !== fixed) {
+        fixed = unlooped
+        fixes.push("Fixed cells that were their own parent")
     }
 
     return { fixed, fixes }
