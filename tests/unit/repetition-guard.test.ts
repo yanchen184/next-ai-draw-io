@@ -154,6 +154,22 @@ describe("repetitionGuard", () => {
         expect(seen).toEqual(parts)
     })
 
+    it("ends thinking that writes the drawing", async () => {
+        vi.spyOn(console, "warn").mockImplementation(() => {})
+        const cells = Array.from({ length: 60 }, (_, i) => edge(i, i, i + 1))
+        const { seen } = await collect([
+            { type: "reasoning-start", id: "r" },
+            ...cells.map((delta) => ({
+                type: "reasoning-delta",
+                id: "r",
+                delta,
+            })),
+        ])
+        expect(seen.length).toBeLessThan(20)
+        expect(seen.at(-2)).toEqual({ type: "reasoning-end", id: "r" })
+        expect(seen.at(-1).type).toBe("finish")
+    })
+
     it("ends an answer that repeats itself as cut off", async () => {
         vi.spyOn(console, "warn").mockImplementation(() => {})
         const { seen } = await collect([

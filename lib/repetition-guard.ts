@@ -8,8 +8,9 @@ import { readAttributes } from "@/packages/mcp-server/src/xml-attributes.ts"
 /**
  * Smaller models can fall into a loop: every shape is drawn, and then the
  * same connections are written over and over until the output limit is
- * reached, minutes later. The guard reads along, ends such an answer at
- * once, and keeps what was written before the loop.
+ * reached, minutes later. Or they write the drawing into their answer or
+ * thinking, where nothing draws it. The guard reads along, ends such an
+ * answer at once, and keeps what was drawn before the loop.
  */
 
 type WrappedModel = Parameters<typeof wrapLanguageModel>[0]["model"]
@@ -24,6 +25,8 @@ const REPEATED_CELLS = 6
 // Text whose last characters repeat a piece of at most LONGEST_PIECE
 const REPEATED_TEXT = 600
 const LONGEST_PIECE = 120
+// This many cells in the answer or the thinking are the drawing itself
+const CELLS_IN_TEXT = 3
 // How much must be written between two checks
 const CHECK_EVERY = 500
 
@@ -205,9 +208,16 @@ export function repetitionGuard(): TransformStream<StreamPart, StreamPart> {
                 case "text-delta":
                 case "reasoning-delta": {
                     const text = grown(part.id, part.delta)
-                    if (text === null || repeatedTailStart(text) === null)
-                        return
-                    console.warn("[repetition] Ended an answer that repeats")
+                    if (text === null) return
+                    // The drawing written where nothing draws it: the
+                    // browser asks for it again (lib/diagram-in-text.ts),
+                    // so waiting for its end only takes longer
+                    const isDrawing =
+                        (text.match(/<mxCell\b/g)?.length ?? 0) >= CELLS_IN_TEXT
+                    if (!isDrawing && repeatedTailStart(text) === null) return
+                    console.warn(
+                        `[repetition] Ended an answer that ${isDrawing ? "writes the drawing as text" : "repeats"}`,
+                    )
                     finish(controller, "length")
                     return
                 }
