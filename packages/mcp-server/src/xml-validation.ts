@@ -7,6 +7,7 @@ import {
     parentLoopError,
     repairCellAttributes,
     repairParentLoops,
+    unnestCells,
 } from "./cell-repair.ts"
 import { readAttributes } from "./xml-attributes.ts"
 import { getXmlSyntaxError } from "./xml-syntax.ts"
@@ -607,6 +608,13 @@ export function autoFixXml(xml: string): { fixed: string; fixes: string[] } {
     if (styled !== fixed) {
         fixed = styled
         fixes.push("Merged repeated cell attributes")
+    }
+
+    // 2d. Whole cells inside another cell
+    const unnested = unnestCells(fixed)
+    if (unnested !== fixed) {
+        fixed = unnested
+        fixes.push("Moved cells out of the cell they were written in")
     }
 
     // 3. Fix duplicate attributes

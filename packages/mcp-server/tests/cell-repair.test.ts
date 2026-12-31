@@ -29,6 +29,15 @@ describe("a style written in two places", () => {
         expect(cell("4")?.getAttribute("style")).toContain("exitX=0.5;exitY=1;")
     })
 
+    it("drops escaped quotes inside the style", () => {
+        const cell = draw(
+            '<mxCell id="4" style="endArrow=block;\\"\\"" source="2" target="3" exitX=0.5;"/>',
+        )
+        expect(cell("4")?.getAttribute("style")).toContain(
+            "endArrow=block;exitX=0.5;",
+        )
+    })
+
     it("leaves a well-formed cell as written", () => {
         expect(repairCellAttributes(BOXES)).toBe(BOXES)
     })
@@ -59,5 +68,16 @@ describe("a cell that is its own parent", () => {
                 `<mxfile>${page("b", "p1")}${page("1", "p2")}</mxfile>`,
             ),
         ).toBeNull()
+    })
+})
+
+describe("a label written inside its line", () => {
+    it("goes behind the line and stays its label", () => {
+        const cell = draw(
+            '<mxCell id="4" source="2" target="3"><mxCell id="5" value="是" style="edgeLabel;" parent="4" connectable="0"><mxGeometry x="-0.5" relative="1" as="geometry"/></mxCell></mxCell>',
+        )
+        expect(cell("4")?.getAttribute("target")).toBe("3")
+        expect(cell("5")?.getAttribute("parent")).toBe("4")
+        expect(cell("5")?.parentElement?.tagName).toBe("root")
     })
 })

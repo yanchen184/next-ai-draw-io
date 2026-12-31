@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest"
 import {
     isMxCellXmlComplete,
+    joinContinuation,
     prepareNewDiagram,
     truncatedCellError,
 } from "../src/new-diagram.ts"
@@ -632,5 +633,26 @@ describe("a line written with waypoints and no ends", () => {
         expect(out.ok).toBe(true)
         if (!out.ok) return
         expect(out.xml).toMatch(/<mxCell id="5"[^>]*vertex="1"/)
+    })
+})
+
+describe("joinContinuation", () => {
+    const CELL = '<mxCell id="2" value="A" x="40" y="40" w="120" h="60"/>'
+    const NEXT = '<mxCell id="3" value="B" x="40" y="140" w="120" h="60"/>'
+
+    it("goes on inside the cell that was cut off", () => {
+        expect(joinContinuation(`${CELL}<mxCell`, NEXT.slice(7))).toBe(
+            CELL + NEXT,
+        )
+    })
+
+    it("drops the cut off cell when the continuation starts it again", () => {
+        expect(joinContinuation(`${CELL}<mxCell id="3" va`, NEXT)).toBe(
+            CELL + NEXT,
+        )
+    })
+
+    it("ends the drawing at its last whole cell when nothing follows", () => {
+        expect(joinContinuation(`${CELL}<mxCell`, "")).toBe(CELL)
     })
 })

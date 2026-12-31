@@ -28,6 +28,11 @@ const LONGEST_PIECE = 120
 const CHECK_EVERY = 500
 
 const XML_TOOLS = new Set(["display_diagram", "append_diagram"])
+// An endpoint may send a tool call line by line (vLLM's Gemma parser does):
+// a loop inside one cell never ends its line, and nothing arrives any more
+const STALLED_MS = 15_000
+// Marks a drawing as cut off: the browser then asks for the rest
+const CUT_OFF = "<mxCell"
 // What makes two cells the same drawing on the canvas
 const SAME_CELL = new Set("value source target x y w h width height".split(" "))
 
@@ -80,12 +85,18 @@ function completeCells(xml: string): string {
     return isWhole ? xml : xml.slice(0, lastOpen)
 }
 
-/** The drawing's XML before its loop, or null while there is none */
-export function xmlBeforeLoop(xml: string): string | null {
+/**
+ * The drawing's XML before its loop, or null while there is none. Cells that
+ * start over mean the drawing was done; a loop inside a cell does not.
+ */
+export function xmlBeforeLoop(
+    xml: string,
+): { xml: string; isDone: boolean } | null {
     const cells = repeatedCellsStart(xml)
-    if (cells !== null) return xml.slice(0, cells)
+    if (cells !== null) return { xml: xml.slice(0, cells), isDone: true }
     const tail = repeatedTailStart(xml)
-    return tail === null ? null : completeCells(xml.slice(0, tail))
+    if (tail === null) return null
+    return { xml: completeCells(xml.slice(0, tail)), isDone: false }
 }
 
 const UNKNOWN_USAGE = {
@@ -118,10 +129,14 @@ export function repetitionGuard(): TransformStream<StreamPart, StreamPart> {
     }
 
     type Controller = TransformStreamDefaultController<StreamPart>
+    let ended = false
+    let stallTimer: ReturnType<typeof setTimeout> | undefined
     const finish = (
         controller: Controller,
         unified: "tool-calls" | "length",
     ) => {
+        ended = true
+        clearTimeout(stallTimer)
         for (const [id, type] of open) controller.enqueue({ type, id })
         controller.enqueue({
             type: "finish",
@@ -132,8 +147,46 @@ export function repetitionGuard(): TransformStream<StreamPart, StreamPart> {
         controller.terminate()
     }
 
+    /** Ends the call here when its drawing loops, or has stalled */
+    const checkCall = async (
+        controller: Controller,
+        id: string,
+        hasStalled: boolean,
+    ) => {
+        const toolName = toolNames.get(id) ?? ""
+        const { value } = await parsePartialJson(written.get(id)?.text)
+        const input = value as { xml?: unknown } | undefined
+        if (ended || typeof input?.xml !== "string") return
+        const drawn = input.xml
+        // (a provider may send the whole input at once, after a long wait)
+        const stalled =
+            hasStalled && drawn.includes("<mxCell")
+                ? { xml: completeCells(drawn), isDone: false }
+                : null
+        const kept = xmlBeforeLoop(drawn) ?? stalled
+        if (!kept) return
+        console.warn(
+            `[repetition] Ended a ${toolName} call that repeats, kept ${kept.xml.length} of ${drawn.length} characters`,
+        )
+        // A continuation that loops as well ends the drawing as it is
+        const isCutOff = !kept.isDone && toolName === "display_diagram"
+        controller.enqueue({ type: "tool-input-end", id })
+        controller.enqueue({
+            type: "tool-call",
+            toolCallId: id,
+            toolName,
+            input: JSON.stringify({
+                ...input,
+                xml: isCutOff ? kept.xml + CUT_OFF : kept.xml,
+            }),
+        })
+        finish(controller, "tool-calls")
+    }
+
     return new TransformStream({
         async transform(part, controller) {
+            if (ended) return
+            clearTimeout(stallTimer)
             controller.enqueue(part)
             switch (part.type) {
                 case "text-start":
@@ -159,28 +212,22 @@ export function repetitionGuard(): TransformStream<StreamPart, StreamPart> {
                     return
                 }
                 case "tool-input-delta": {
-                    const toolName = toolNames.get(part.id) ?? ""
-                    if (!XML_TOOLS.has(toolName)) return
-                    const json = grown(part.id, part.delta)
-                    if (json === null) return
-                    const { value } = await parsePartialJson(json)
-                    const input = value as { xml?: unknown } | undefined
-                    if (typeof input?.xml !== "string") return
-                    const xml = xmlBeforeLoop(input.xml)
-                    if (xml === null) return
-                    console.warn(
-                        `[repetition] Ended a ${toolName} call that repeats, kept ${xml.length} of ${input.xml.length} characters`,
-                    )
-                    controller.enqueue({ type: "tool-input-end", id: part.id })
-                    controller.enqueue({
-                        type: "tool-call",
-                        toolCallId: part.id,
-                        toolName,
-                        input: JSON.stringify({ ...input, xml }),
-                    })
-                    finish(controller, "tool-calls")
+                    if (!XML_TOOLS.has(toolNames.get(part.id) ?? "")) return
+                    if (grown(part.id, part.delta) !== null) {
+                        await checkCall(controller, part.id, false)
+                    }
+                    if (ended) return
+                    stallTimer = setTimeout(() => {
+                        // (fails when the browser stopped the answer meanwhile)
+                        checkCall(controller, part.id, true).catch((error) =>
+                            console.warn("[repetition]", error),
+                        )
+                    }, STALLED_MS)
                 }
             }
+        },
+        flush() {
+            clearTimeout(stallTimer)
         },
     })
 }

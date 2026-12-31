@@ -1,7 +1,7 @@
 /**
  * Repairs of single cells that smaller models get wrong in the same way
  * again when they are asked to send the drawing once more: a style written
- * in two places, and a cell that is its own parent.
+ * in two places, a label inside its line, and a cell that is its own parent.
  */
 
 import { readAttributes, type TagAttribute } from "./xml-attributes.ts"
@@ -18,6 +18,16 @@ const styleText = (parts: string[]) =>
 const LOOSE_STYLE =
     /(<mxCell\b(?:\s+[\w:.-]+="[^"]*")*)\s+((?:\w+=[^\s"'<>;=]*;)+)"?(?=\s*\/?>)/g
 
+// Escaped quotes inside a style: style="arrow;\"arrow\""
+const QUOTED_IN_STYLE = /(\sstyle="[^"\\]*)\\"([^"\\]*)\\"(?=")/g
+
+// Whole cells written inside another cell, which holds nothing else
+const ATTRS = `(?:[^<>"']|"[^"]*"|'[^']*')*`
+const CELLS_IN_CELL = new RegExp(
+    `(<mxCell\\b${ATTRS})(?<!/)>\\s*((?:<mxCell\\b${ATTRS}(?:(?<=/)>|>(?:(?!</?mxCell\\b)[\\s\\S])*</mxCell>)\\s*)+)</mxCell>`,
+    "g",
+)
+
 // A cell's opening tag whose attributes are all quoted
 const CELL_TAG = /<mxCell\b((?:\s+[\w:.-]+="[^"]*")+)(\s*\/?>)/g
 
@@ -28,6 +38,7 @@ const CELL_TAG = /<mxCell\b((?:\s+[\w:.-]+="[^"]*")+)(\s*\/?>)/g
  */
 export function repairCellAttributes(xml: string): string {
     return xml
+        .replace(QUOTED_IN_STYLE, "$1$2")
         .replace(LOOSE_STYLE, '$1 style="$2"')
         .replace(CELL_TAG, (tag, attrText: string, end: string) => {
             const attrs = readAttributes(attrText)
@@ -44,6 +55,14 @@ export function repairCellAttributes(xml: string): string {
                 .join("")
             return `<mxCell${text}${end}`
         })
+}
+
+/** Cells written inside the line or shape they belong to go behind it */
+export function unnestCells(xml: string): string {
+    return xml.replace(CELLS_IN_CELL, (block, cell: string, inner: string) =>
+        // (draw.io's own label cells are nested on purpose)
+        /\sas="valueLabel"/.test(inner) ? block : `${cell}/>\n${inner}`,
+    )
 }
 
 interface CellTag {

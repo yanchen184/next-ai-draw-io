@@ -137,6 +137,19 @@ export function isMxCellXmlComplete(xml: string): boolean {
 }
 
 /**
+ * A cut off drawing and its continuation. A continuation that starts with a
+ * cell of its own, or adds nothing, does not finish the cell that was cut
+ * off: that one is dropped.
+ */
+export function joinContinuation(partial: string, rest: string): string {
+    const isUnfinished = !isMxCellXmlComplete(partial)
+    if (!isUnfinished || !/^\s*(?:<mxCell\b|<object\b|$)/.test(rest)) {
+        return partial + rest
+    }
+    return partial.slice(0, partial.lastIndexOf("<mxCell")) + rest
+}
+
+/**
  * Output that stops inside an mxCell would be wrapped and rejected with an
  * error about wrapper tags the model never sent. Bare cells only. Returns the
  * error for the model, or null.

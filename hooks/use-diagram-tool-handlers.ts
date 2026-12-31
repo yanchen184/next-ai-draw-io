@@ -18,7 +18,10 @@ import {
     editDiagram,
 } from "@/packages/mcp-server/src/edit-diagram.ts"
 import { restoreImageData } from "@/packages/mcp-server/src/embedded-images.ts"
-import { prepareNewDiagram } from "@/packages/mcp-server/src/new-diagram.ts"
+import {
+    joinContinuation,
+    prepareNewDiagram,
+} from "@/packages/mcp-server/src/new-diagram.ts"
 import { hasCells } from "@/packages/mcp-server/src/pages.ts"
 
 // The page a drawing is wrapped in; on the canvas it replaces the page the
@@ -293,7 +296,7 @@ NEXT STEP: Call append_diagram with the continuation XML.
                 state: "output-error",
                 errorText: `${validationError}
 
-Please fix the XML issues and call display_diagram again with corrected XML.
+Please fix the XML issues and call display_diagram again with corrected XML. Send only the call, without any text.
 
 Your failed XML:
 \`\`\`xml
@@ -589,7 +592,7 @@ Start your continuation with the NEXT character after where it stopped.`,
         }
 
         // Append to accumulated XML
-        partialXmlRef.current += xml
+        partialXmlRef.current = joinContinuation(partialXmlRef.current, xml)
 
         // Check if XML is now complete (last mxCell is complete)
         const isComplete = isMxCellXmlComplete(partialXmlRef.current)

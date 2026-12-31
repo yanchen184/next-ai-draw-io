@@ -42,7 +42,7 @@ async function collect(parts: any[]) {
         if (done) break
         seen.push(value)
     }
-    return { seen, cancelled }
+    return { seen, isCancelled: () => cancelled }
 }
 
 const callParts = (xml: string) => {
@@ -67,7 +67,10 @@ const callParts = (xml: string) => {
 
 describe("finding a loop", () => {
     it("finds where the same connections start over", () => {
-        expect(xmlBeforeLoop(DRAWING + LOOP)).toBe(DRAWING)
+        expect(xmlBeforeLoop(DRAWING + LOOP)).toEqual({
+            xml: DRAWING,
+            isDone: true,
+        })
     })
 
     it("takes a label on a repeated line for a repeated label", () => {
@@ -90,7 +93,10 @@ describe("finding a loop", () => {
 
     it("cuts a cell that repeats its own attribute", () => {
         const cell = `<mxCell id="9" source="2"${' target="8"'.repeat(80)}`
-        expect(xmlBeforeLoop(DRAWING + cell)).toBe(DRAWING)
+        expect(xmlBeforeLoop(DRAWING + cell)).toEqual({
+            xml: DRAWING,
+            isDone: false,
+        })
     })
 
     it("finds repeated text, not ordinary text", () => {
@@ -105,14 +111,41 @@ describe("finding a loop", () => {
 describe("repetitionGuard", () => {
     it("ends a looping call with the drawing before the loop", async () => {
         vi.spyOn(console, "warn").mockImplementation(() => {})
-        const { seen, cancelled } = await collect(callParts(DRAWING + LOOP))
+        const { seen, isCancelled } = await collect(callParts(DRAWING + LOOP))
         const call = seen.find((p) => p.type === "tool-call")
         expect(JSON.parse(call.input).xml).toBe(DRAWING)
         expect(seen.at(-1)).toMatchObject({
             type: "finish",
             finishReason: { unified: "tool-calls" },
         })
-        expect(cancelled).toBe(true)
+        await vi.waitFor(() => expect(isCancelled()).toBe(true))
+    })
+
+    it("ends a call that stops arriving, marked as cut off", async () => {
+        vi.useFakeTimers()
+        vi.spyOn(console, "warn").mockImplementation(() => {})
+        const guard = repetitionGuard()
+        const writer = guard.writable.getWriter()
+        const reader = guard.readable.getReader()
+        const seen: any[] = []
+        const reading = (async () => {
+            for (;;) {
+                const { done, value } = await reader.read()
+                if (done) return
+                seen.push(value)
+            }
+        })()
+        // The call's closing quote and brace never come
+        for (const part of callParts(DRAWING).slice(0, -4)) {
+            await writer.write(part as any)
+        }
+        await vi.advanceTimersByTimeAsync(16_000)
+        await reading
+        vi.useRealTimers()
+        const call = seen.find((p) => p.type === "tool-call")
+        const { xml } = JSON.parse(call.input)
+        expect(xml.endsWith("<mxCell")).toBe(true)
+        expect(DRAWING.startsWith(xml.slice(0, -"<mxCell".length))).toBe(true)
     })
 
     it("passes an ordinary call through unchanged", async () => {
