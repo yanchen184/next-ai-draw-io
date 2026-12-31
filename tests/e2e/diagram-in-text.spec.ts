@@ -27,6 +27,6 @@ test("a drawing written as text is asked for again and then drawn", async ({
 
     await expect.poll(() => bodies.length, { timeout: 15000 }).toBe(2)
     expect(bodies[1]).toContain("nothing was drawn or changed")
-    await expect(page.getByText("Here is the plan.")).toBeVisible()
+    await expect(page.getByText("Here is the plan.").first()).toBeVisible()
     await expect(page.getByText("<mxCell")).toHaveCount(0)
 })
