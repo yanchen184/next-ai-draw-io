@@ -2,6 +2,7 @@
  * A whole new diagram written by the model, for the create_new_diagram tool
  * and the web app's display_diagram tool.
  */
+import { repairCellAttributes } from "./cell-repair.ts"
 import {
     defaultLayerOf,
     expandCompactCells,
@@ -96,7 +97,9 @@ export function isMxCellXmlComplete(xml: string): boolean {
     // fence, a CDATA section or a sentence around complete cells is no cut
     // either.
     const trimmed = closeSlashlessCells(
-        repairNumberQuotes(readStyleClasses(stripWrapping(xml)).xml),
+        repairCellAttributes(
+            repairNumberQuotes(readStyleClasses(stripWrapping(xml)).xml),
+        ),
     ).trim()
     if (!trimmed) return false
 
@@ -131,6 +134,19 @@ export function isMxCellXmlComplete(xml: string): boolean {
     // If suffix is empty or only contains closing tags (any provider's wrapper) or whitespace, it's complete
     // This regex matches any sequence of closing XML tags like </foo>, </bar>, </｜DSML｜xyz>
     return /^(\s*<\/[^>]+>)*\s*$/.test(suffix)
+}
+
+/**
+ * A cut off drawing and its continuation. A continuation that starts with a
+ * cell of its own, or adds nothing, does not finish the cell that was cut
+ * off: that one is dropped.
+ */
+export function joinContinuation(partial: string, rest: string): string {
+    const isUnfinished = !isMxCellXmlComplete(partial)
+    if (!isUnfinished || !/^\s*(?:<mxCell\b|<object\b|$)/.test(rest)) {
+        return partial + rest
+    }
+    return partial.slice(0, partial.lastIndexOf("<mxCell")) + rest
 }
 
 /**

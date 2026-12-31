@@ -56,6 +56,7 @@ import {
 } from "@/lib/diagram-context"
 import { diffDiagrams, isSameDocument } from "@/lib/diagram-diff"
 import { diagramFileName, diagramFromHash } from "@/lib/diagram-hash"
+import { splitDiagramText } from "@/lib/diagram-in-text"
 import { pageModelXml, placeOnPage } from "@/lib/diagram-pages"
 import { EMPTY_DRAWIO_DOCUMENT } from "@/lib/drawio/drawio-config"
 import { clearHighlights } from "@/lib/drawio/editor-bridge"
@@ -98,6 +99,8 @@ const TOOL_ERROR_STATE = "output-error" as const
 const MAX_AUTO_RETRY_COUNT = 3
 // Limit for truncation continuation retries
 const MAX_CONTINUATION_RETRY_COUNT = 2
+// Characters of a drawing written as text that go back to the model
+const WRITTEN_DIAGRAM_KEPT = 8000
 // Save the session at most once per second
 const SAVE_DEBOUNCE_MS = 1000
 
@@ -691,21 +694,23 @@ export function ChatEngineProvider({
             const step = lastStepParts(message)
             const stepTools = step.filter(isToolUIPart)
             const lastTool = stepTools.at(-1)
-            // The model wrote the diagram into its answer, XML from the
-            // first character, and called no tool (Claude Haiku 5.5 does at
-            // times when a picture comes with a canvas that holds a
-            // diagram): nothing is drawn, and the chat shows a screen of
-            // XML. The text becomes a display_diagram call that failed. The
-            // SDK asks sendAutomaticallyWhen right after this handler, so
-            // the call goes back to the model like any failed call, and the
-            // model draws with the tool.
-            const answer = step
-                .map((p) => (p.type === "text" ? p.text : ""))
-                .join("")
+            // The model wrote the diagram into its answer or its thinking
+            // and called no tool (lib/diagram-in-text.ts): nothing is
+            // drawn. The text becomes a display_diagram call that failed.
+            // The SDK asks sendAutomaticallyWhen right after this handler,
+            // so the call goes back to the model like any failed call, and
+            // the model draws with the tool.
+            const writtenDiagram = lastTool
+                ? undefined
+                : step
+                      .map((p) =>
+                          p.type === "text" || p.type === "reasoning"
+                              ? splitDiagramText(p.text)?.diagram
+                              : undefined,
+                      )
+                      .find((diagram) => diagram !== undefined)
             if (
-                !lastTool &&
-                finishReason !== "length" &&
-                /^\s*<mx(?:Cell|Style|GraphModel|file)\b/.test(answer) &&
+                writtenDiagram !== undefined &&
                 getChatGeneration() === turnChatRef.current
             ) {
                 noteAction("diagram written as text")
@@ -721,16 +726,34 @@ export function ChatEngineProvider({
                         return {
                             ...m,
                             parts: [
-                                ...m.parts.filter(
-                                    (p, i) => i <= start || p.type !== "text",
-                                ),
+                                ...m.parts.slice(0, start + 1),
+                                // The words before the drawing stay
+                                ...m.parts
+                                    .slice(start + 1)
+                                    .flatMap((p): ChatUIMessage["parts"] => {
+                                        if (p.type === "reasoning")
+                                            return splitDiagramText(p.text)
+                                                ? []
+                                                : [p]
+                                        if (p.type !== "text") return [p]
+                                        const split = splitDiagramText(p.text)
+                                        if (!split) return [p]
+                                        return split.words
+                                            ? [{ ...p, text: split.words }]
+                                            : []
+                                    }),
                                 {
                                     type: "tool-display_diagram",
                                     toolCallId,
                                     state: TOOL_ERROR_STATE,
-                                    input: { xml: answer },
+                                    input: {
+                                        xml: writtenDiagram.slice(
+                                            0,
+                                            WRITTEN_DIAGRAM_KEPT,
+                                        ),
+                                    },
                                     errorText:
-                                        "This XML was written as the text of the answer, so nothing was drawn. Call display_diagram with it as the xml argument.",
+                                        "This was written as the text of the answer, so nothing was drawn or changed. Call the tool now, without any text: display_diagram for a new diagram, edit_diagram for a change to the current one.",
                                 },
                             ],
                         }

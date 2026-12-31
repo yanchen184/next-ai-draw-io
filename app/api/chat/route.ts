@@ -57,6 +57,7 @@ import {
     withOutputTokenLimitFallback,
 } from "@/lib/output-token-limit"
 import { PROVIDERS, type ProviderName } from "@/lib/providers"
+import { withRepetitionGuard } from "@/lib/repetition-guard"
 import {
     type FlattenedServerModel,
     findServerModelById,
@@ -410,8 +411,8 @@ async function handleChatRequest(req: Request): Promise<Response> {
 
     // Retry once if the provider rejects the requested budget, or (newer
     // Claude models) the sampling or thinking settings
-    const model = withOutputTokenLimitFallback(
-        withDeprecatedParamsFallback(baseModel),
+    const model = withRepetitionGuard(
+        withOutputTokenLimitFallback(withDeprecatedParamsFallback(baseModel)),
     )
 
     // The user setting can raise the budget only on their own key (in the

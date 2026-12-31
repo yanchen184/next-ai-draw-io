@@ -22,15 +22,15 @@ describe("the get_diagram_guide tool", () => {
         expect(await run("flowchart")).toContain("sequence")
     })
 
-    it("lists every type in its description and in the system prompt", () => {
+    it("lists every type in its description and names it in the system prompt", () => {
         const prompt = getSystemPrompt("test-model", false)
         for (const name of DIAGRAM_TYPE_NAMES) {
             expect(chatTools.get_diagram_guide.description).toContain(
                 `- ${name}: `,
             )
-            expect(prompt).toContain(`- ${name}: `)
+            expect(prompt).toContain(name)
         }
-        expect(prompt).toContain("tool name: get_diagram_guide")
+        expect(prompt).toContain("Use get_diagram_guide for")
     })
 })
 
