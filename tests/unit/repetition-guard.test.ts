@@ -82,6 +82,13 @@ describe("finding a loop", () => {
         expect(start).toBe((DRAWING + label(9, 7)).length)
     })
 
+    it("finds a loop of cells whose quotes are escaped", () => {
+        const loop = LOOP.replace(/ source="(\d+)"/g, ' source=\\"$1\\"')
+        expect(xmlBeforeLoop(DRAWING + loop)?.xml.length).toBeLessThan(
+            DRAWING.length + 200,
+        )
+    })
+
     it("leaves a drawing with the same label on every line alone", () => {
         const edges = Array.from(
             { length: 12 },

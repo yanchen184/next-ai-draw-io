@@ -709,11 +709,16 @@ export function ChatEngineProvider({
                               : undefined,
                       )
                       .find((diagram) => diagram !== undefined)
-            if (
-                writtenDiagram !== undefined &&
-                getChatGeneration() === turnChatRef.current
-            ) {
-                noteAction("diagram written as text")
+            // Or it answered a failed call with words only, as if it had
+            // drawn: the canvas is still without the drawing
+            const failedCall = message.parts.filter(isToolUIPart).at(-1)
+            const isUndrawn =
+                writtenDiagram !== undefined ||
+                (!lastTool &&
+                    failedCall?.state === TOOL_ERROR_STATE &&
+                    failedCall.errorText !== "Stopped by user")
+            if (isUndrawn && getChatGeneration() === turnChatRef.current) {
+                noteAction("nothing drawn")
                 const toolCallId = `text_${Date.now()}`
                 // The call has no preview to draw
                 processedToolCallsRef.current.add(toolCallId)
@@ -747,13 +752,13 @@ export function ChatEngineProvider({
                                     toolCallId,
                                     state: TOOL_ERROR_STATE,
                                     input: {
-                                        xml: writtenDiagram.slice(
+                                        xml: (writtenDiagram ?? "").slice(
                                             0,
                                             WRITTEN_DIAGRAM_KEPT,
                                         ),
                                     },
                                     errorText:
-                                        "This was written as the text of the answer, so nothing was drawn or changed. Call the tool now, without any text: display_diagram for a new diagram, edit_diagram for a change to the current one.",
+                                        "Only text was written, so nothing was drawn or changed. Call the tool now, without any text: display_diagram for a new diagram, edit_diagram for a change to the current one.",
                                 },
                             ],
                         }

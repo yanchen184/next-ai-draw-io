@@ -38,6 +38,21 @@ describe("a style written in two places", () => {
         )
     })
 
+    it("reads attributes whose quotes were escaped", () => {
+        const cell = draw(
+            '<mxCell id="4" style="endArrow=block;\\" source=\\"2\\" target=\\"3\\"/>',
+        )
+        expect(cell("4")?.getAttribute("target")).toBe("3")
+        expect(cell("4")?.getAttribute("style")).toContain("endArrow=block;")
+    })
+
+    it("closes a line whose end is written as />", () => {
+        const cell = draw(
+            '<mxCell id="4" source="2" target="3"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="10" y="90"/></Array></mxGeometry>\n/>',
+        )
+        expect(cell("4")?.getAttribute("target")).toBe("3")
+    })
+
     it("leaves a well-formed cell as written", () => {
         expect(repairCellAttributes(BOXES)).toBe(BOXES)
     })
@@ -79,5 +94,25 @@ describe("a label written inside its line", () => {
         expect(cell("4")?.getAttribute("target")).toBe("3")
         expect(cell("5")?.getAttribute("parent")).toBe("4")
         expect(cell("5")?.parentElement?.tagName).toBe("root")
+    })
+})
+
+describe("shapes without a position", () => {
+    const LINE = '<mxCell id="4" source="2" target="3"/>'
+
+    it("are sent back to the model instead of a blank page", () => {
+        const out = prepareNewDiagram(
+            `<mxCell id="2" value="A" style="rounded=1;"/><mxCell id="3" value="B" style="rounded=1;"/>${LINE}`,
+        )
+        expect(out.ok).toBe(false)
+        if (out.ok) return
+        expect(out.error).toContain("not drawn: 2, 3.")
+    })
+
+    it("does not mind shapes with custom data", () => {
+        const out = prepareNewDiagram(
+            `<object id="2" label="A" owner="x"><mxCell style="rounded=1;" x="40" y="40" w="120" h="60"/></object><mxCell id="3" value="B" x="40" y="200" w="120" h="60"/>${LINE}`,
+        )
+        expect(out.ok).toBe(true)
     })
 })
