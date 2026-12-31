@@ -21,6 +21,12 @@ const LOOSE_STYLE =
 // Escaped quotes inside a style: style="arrow;\"arrow\""
 const QUOTED_IN_STYLE = /(\sstyle="[^"\\]*)\\"([^"\\]*)\\"(?=")/g
 
+// Attributes with their quotes escaped: style="arrow;\" x=\"360\" target=\"4\"/>
+const ESCAPED_ATTRIBUTES = /<mxCell\b[^<>]*=\\"[^<>]*>/g
+
+// The end of a self-closing cell behind a geometry of its own
+const STRAY_CELL_END = /(<\/mxGeometry>\s*)\/>/g
+
 // Whole cells written inside another cell, which holds nothing else
 const ATTRS = `(?:[^<>"']|"[^"]*"|'[^']*')*`
 const CELLS_IN_CELL = new RegExp(
@@ -39,6 +45,8 @@ const CELL_TAG = /<mxCell\b((?:\s+[\w:.-]+="[^"]*")+)(\s*\/?>)/g
 export function repairCellAttributes(xml: string): string {
     return xml
         .replace(QUOTED_IN_STYLE, "$1$2")
+        .replace(ESCAPED_ATTRIBUTES, (tag) => tag.replaceAll('\\"', '"'))
+        .replace(STRAY_CELL_END, "$1</mxCell>")
         .replace(LOOSE_STYLE, '$1 style="$2"')
         .replace(CELL_TAG, (tag, attrText: string, end: string) => {
             const attrs = readAttributes(attrText)
@@ -135,4 +143,31 @@ export function repairParentLoops(xml: string): string {
             )
         })
         .join("")
+}
+
+/**
+ * A box written without a position or size is no shape to draw.io, which
+ * leaves it out without a word: the page can stay blank. Returns the error
+ * for the model when a line leads to such a cell. `root` is a page's root
+ * element with its compact cells expanded.
+ */
+export function placelessShapeError(root: Element): string | null {
+    const cells = Array.from(root.querySelectorAll("mxCell"))
+    // (a wrapped cell's id is on its wrapper)
+    const idOf = (cell: Element) =>
+        cell.getAttribute("id") ?? cell.parentElement?.getAttribute("id")
+    const drawn = (cell: Element) =>
+        cell.getAttribute("vertex") === "1" || cell.getAttribute("edge") === "1"
+    const placeless = new Set(cells.filter((c) => !drawn(c)).map(idOf))
+    const missing = new Set(
+        cells
+            .filter((c) => c.getAttribute("edge") === "1")
+            .flatMap((c) => [
+                c.getAttribute("source"),
+                c.getAttribute("target"),
+            ])
+            .filter((id) => id !== null && placeless.has(id)),
+    )
+    if (missing.size === 0) return null
+    return `Shapes without a position and size are not drawn: ${[...missing].slice(0, 20).join(", ")}. Write x, y, w and h on every shape, e.g. <mxCell id="2" value="Start" style="rounded=1;" x="40" y="40" w="160" h="60"/>.`
 }

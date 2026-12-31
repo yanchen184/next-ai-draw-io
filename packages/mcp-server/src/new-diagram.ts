@@ -2,7 +2,7 @@
  * A whole new diagram written by the model, for the create_new_diagram tool
  * and the web app's display_diagram tool.
  */
-import { repairCellAttributes } from "./cell-repair.ts"
+import { placelessShapeError, repairCellAttributes } from "./cell-repair.ts"
 import {
     defaultLayerOf,
     expandCompactCells,
@@ -276,6 +276,10 @@ export function prepareNewModel(input: string, type?: string): NewDiagram {
     // Every page's cells, as they now stand (several pages name theirs)
     const doc = new DOMParser().parseFromString(xml, "text/xml")
     const roots = Array.from(doc.querySelectorAll("root"))
+    for (const root of roots) {
+        const placeless = placelessShapeError(root)
+        if (placeless) return { ok: false, error: placeless }
+    }
     const repairs: string[] = []
     const notes: string[] = []
     const laid: string[] = []

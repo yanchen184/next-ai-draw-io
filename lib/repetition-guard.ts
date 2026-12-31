@@ -60,7 +60,9 @@ export function repeatedCellsStart(xml: string): number | null {
     let run: number[] = []
     // The last cell may still be missing its end
     for (const [i, start] of starts.slice(0, -1).entries()) {
-        const attrs = readAttributes(xml.slice(start, starts[i + 1]))
+        // (some models escape the quotes twice)
+        const cell = xml.slice(start, starts[i + 1]).replaceAll('\\"', '"')
+        const attrs = readAttributes(cell)
         const get = (name: string) => attrs.find((a) => a.name === name)?.value
         const own = attrs
             .filter((a) => SAME_CELL.has(a.name))
